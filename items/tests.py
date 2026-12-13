@@ -710,6 +710,64 @@ class ProductCalculationAndStockTests(TestCase):
         # Verify model calculates discount_price correctly
         self.assertEqual(product.discount_price, Decimal("800.00"))
 
+    def test_inventory_section_before_pricing_in_product_form(self):
+        """Verify Inventory renders before Pricing on add and edit pages for seller login, admin login, and Django admin."""
+        self.seller_profile.bank_name = "Test Bank"
+        self.seller_profile.account_number = "1234567890"
+        self.seller_profile.ifsc_code = "TEST0001234"
+        self.seller_profile.account_holder_name = "Test Seller"
+        self.seller_profile.save()
+
+        product = Product.objects.create(
+            seller=self.seller_profile,
+            category=self.category,
+            name="Order Check Product",
+            price=Decimal("500.00"),
+            mrp=Decimal("500.00"),
+            stock=5,
+            status="published"
+        )
+
+        # 1. Seller login
+        self.client.login(phone="8888888888", password="sellerpassword")
+        for url in ['/items/product/add/', f'/items/product/{product.id}/edit/']:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            content = response.content.decode('utf-8')
+            inventory_pos = content.find('Inventory & Status')
+            pricing_pos = content.find('Pricing & Discount')
+            self.assertNotEqual(inventory_pos, -1)
+            self.assertNotEqual(pricing_pos, -1)
+            self.assertLess(inventory_pos, pricing_pos, f"Inventory section must appear before Pricing section on {url} for seller")
+
+        # 2. Admin login (Admin Dashboard product form + Django Admin)
+        User.objects.create_superuser(
+            phone="7777777777",
+            password="adminpassword",
+            role="admin",
+            full_name="Admin User"
+        )
+        self.client.login(phone="7777777777", password="adminpassword")
+        for url in ['/items/product/add/', f'/items/product/{product.id}/edit/']:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            content = response.content.decode('utf-8')
+            inventory_pos = content.find('Inventory & Status')
+            pricing_pos = content.find('Pricing & Discount')
+            self.assertNotEqual(inventory_pos, -1)
+            self.assertNotEqual(pricing_pos, -1)
+            self.assertLess(inventory_pos, pricing_pos, f"Inventory section must appear before Pricing section on {url} for admin")
+
+        for url in ['/admin/items/product/add/', f'/admin/items/product/{product.id}/change/']:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            content = response.content.decode('utf-8')
+            inventory_pos = content.find('>Inventory</h2>')
+            pricing_pos = content.find('>Pricing</h2>')
+            self.assertNotEqual(inventory_pos, -1)
+            self.assertNotEqual(pricing_pos, -1)
+            self.assertLess(inventory_pos, pricing_pos, f"Inventory fieldset must appear before Pricing fieldset on {url}")
+
 
 
 class ProductAndSellerReviewTests(TestCase):
@@ -1112,6 +1170,49 @@ class ProductListPaginationTests(TestCase):
         response = self.client.get(f"{url}?page=2")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context['products']), 5)
+
+    def test_public_product_list_mobile_vs_web_counts(self):
+        from django.urls import reverse
+        mobile_ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
+        desktop_ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+        for url in [reverse('items:product_list'), '/products/']:
+            # Web view: 15 on page 1, 5 on page 2
+            res_web = self.client.get(url, HTTP_USER_AGENT=desktop_ua)
+            self.assertEqual(res_web.status_code, 200)
+            self.assertEqual(len(res_web.context['products']), 15)
+
+            # Mobile UA: 16 on page 1, 4 on page 2
+            res_mob_p1 = self.client.get(url, HTTP_USER_AGENT=mobile_ua)
+            self.assertEqual(res_mob_p1.status_code, 200)
+            self.assertEqual(len(res_mob_p1.context['products']), 16)
+
+            res_mob_p2 = self.client.get(f"{url}?page=2", HTTP_USER_AGENT=mobile_ua)
+            self.assertEqual(res_mob_p2.status_code, 200)
+            self.assertEqual(len(res_mob_p2.context['products']), 4)
+
+        # Viewport cookie fallback (e.g. responsive resize on desktop UA)
+        self.client.cookies['sc_viewport'] = 'mobile'
+        res_cookie = self.client.get('/products/', HTTP_USER_AGENT=desktop_ua)
+        self.assertEqual(res_cookie.status_code, 200)
+        self.assertEqual(len(res_cookie.context['products']), 16)
+
+    def test_home_page_mobile_vs_web_counts(self):
+        mobile_ua = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        desktop_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+        res_web = self.client.get('/', HTTP_USER_AGENT=desktop_ua)
+        self.assertEqual(res_web.status_code, 200)
+        self.assertEqual(len(res_web.context['products']), 15)
+
+        res_mob = self.client.get('/', HTTP_USER_AGENT=mobile_ua)
+        self.assertEqual(res_mob.status_code, 200)
+        self.assertEqual(len(res_mob.context['products']), 16)
+
+        self.client.cookies['sc_viewport'] = 'mobile'
+        res_cookie = self.client.get('/', HTTP_USER_AGENT=desktop_ua)
+        self.assertEqual(res_cookie.status_code, 200)
+        self.assertEqual(len(res_cookie.context['products']), 16)
 
 
 class ProductSlugLengthAndUniquenessTests(TestCase):

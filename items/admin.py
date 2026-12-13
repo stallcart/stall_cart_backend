@@ -358,6 +358,14 @@ class ProductAdmin(admin.ModelAdmin):
             )
         }),
 
+        ('Inventory', {
+            'fields': (
+                'stock',
+                'low_stock_threshold',
+                'status',
+            )
+        }),
+
         ('Pricing', {
             'fields': (
                 'price',
@@ -368,14 +376,6 @@ class ProductAdmin(admin.ModelAdmin):
                 'profit_margin_display',
             ),
             'description': 'Discount price auto-calculates.'
-        }),
-
-        ('Inventory', {
-            'fields': (
-                'stock',
-                'low_stock_threshold',
-                'status',
-            )
         }),
 
         ('Media', {

@@ -58,6 +58,61 @@
             </div>
         </div>
 
+        <!-- ✅ Section: Inventory & Status -->
+        <div class="form-section">
+            <div class="section-header">
+                <h3><i class="fa fa-boxes-packing" style="margin-right: 6px;"></i>Inventory & Status</h3>
+                <span class="section-badge">Required</span>
+            </div>
+            
+            <div class="form-row three-col">
+                <div class="form-group">
+                    <label for="{{ form.stock.id_for_label }}">Base Stock Quantity *</label>
+                    {{ form.stock }}
+                    {% if form.stock.errors %}<div class="field-error">{{ form.stock.errors.0 }}</div>{% endif %}
+                    <small class="form-help">Used if NO variants are added below</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.low_stock_threshold.id_for_label }}">Low Stock Alert</label>
+                    {{ form.low_stock_threshold }}
+                    {% if form.low_stock_threshold.errors %}<div class="field-error">{{ form.low_stock_threshold.errors.0 }}</div>{% endif %}
+                    <small class="form-help">Alert when stock ≤ this value</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="{{ form.status.id_for_label }}">Status *</label>
+                    {{ form.status }}
+                    {% if form.status.errors %}<div class="field-error">{{ form.status.errors.0 }}</div>{% endif %}
+                </div>
+            </div>
+            
+            <div class="form-row two-col">
+                <div class="form-group">
+                    <label for="{{ form.category.id_for_label }}">Category *</label>
+                    {{ form.category }}
+                    {% if form.category.errors %}<div class="field-error">{{ form.category.errors.0 }}</div>{% endif %}
+                </div>
+                
+                <div class="form-group" id="genderGroup">
+                    <label for="{{ form.gender.id_for_label }}">Target Audience</label>
+                    {{ form.gender }}
+                    {% if form.gender.errors %}<div class="field-error">{{ form.gender.errors.0 }}</div>{% endif %}
+                    <small class="form-help">Applicable for Clothing, Fashion & Apparel</small>
+                </div>
+            </div>
+            
+            <div class="form-row" style="margin-top: 15px;">
+                <div class="form-group checkbox-group">
+                    <label class="check-label">
+                        {{ form.is_returnable }}
+                        <span><i class="fa fa-rotate-left" style="margin-right: 6px;"></i>Eligible for Return/Refund</span>
+                    </label>
+                    <small class="form-help">Toggle off to mark this product as Non-Returnable</small>
+                </div>
+            </div>
+        </div>
+
         <!-- ✅ Section: Pricing & Discount -->
         <div class="form-section">
             <div class="section-header">
@@ -133,61 +188,6 @@
                         <span style="color: #166534; display: block; font-size: 0.78rem; font-weight: 700;">Your Net Profit</span>
                         <strong id="profitCardNetProfit" style="color: #15803d; font-size: 1.05rem; font-weight: 800;">₹0.00</strong>
                     </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ✅ Section: Inventory & Status -->
-        <div class="form-section">
-            <div class="section-header">
-                <h3><i class="fa fa-boxes-packing" style="margin-right: 6px;"></i>Inventory & Status</h3>
-                <span class="section-badge">Required</span>
-            </div>
-            
-            <div class="form-row three-col">
-                <div class="form-group">
-                    <label for="{{ form.stock.id_for_label }}">Base Stock Quantity *</label>
-                    {{ form.stock }}
-                    {% if form.stock.errors %}<div class="field-error">{{ form.stock.errors.0 }}</div>{% endif %}
-                    <small class="form-help">Used if NO variants are added below</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="{{ form.low_stock_threshold.id_for_label }}">Low Stock Alert</label>
-                    {{ form.low_stock_threshold }}
-                    {% if form.low_stock_threshold.errors %}<div class="field-error">{{ form.low_stock_threshold.errors.0 }}</div>{% endif %}
-                    <small class="form-help">Alert when stock ≤ this value</small>
-                </div>
-                
-                <div class="form-group">
-                    <label for="{{ form.status.id_for_label }}">Status *</label>
-                    {{ form.status }}
-                    {% if form.status.errors %}<div class="field-error">{{ form.status.errors.0 }}</div>{% endif %}
-                </div>
-            </div>
-            
-            <div class="form-row two-col">
-                <div class="form-group">
-                    <label for="{{ form.category.id_for_label }}">Category *</label>
-                    {{ form.category }}
-                    {% if form.category.errors %}<div class="field-error">{{ form.category.errors.0 }}</div>{% endif %}
-                </div>
-                
-                <div class="form-group" id="genderGroup">
-                    <label for="{{ form.gender.id_for_label }}">Target Audience</label>
-                    {{ form.gender }}
-                    {% if form.gender.errors %}<div class="field-error">{{ form.gender.errors.0 }}</div>{% endif %}
-                    <small class="form-help">Applicable for Clothing, Fashion & Apparel</small>
-                </div>
-            </div>
-            
-            <div class="form-row" style="margin-top: 15px;">
-                <div class="form-group checkbox-group">
-                    <label class="check-label">
-                        {{ form.is_returnable }}
-                        <span><i class="fa fa-rotate-left" style="margin-right: 6px;"></i>Eligible for Return/Refund</span>
-                    </label>
-                    <small class="form-help">Toggle off to mark this product as Non-Returnable</small>
                 </div>
             </div>
         </div>
@@ -992,25 +992,25 @@ function initProductForm() {
                 markInvalid(descEl, 'Full Description is required.');
             }
 
-            // 4. Printed MRP
+            // 4. Status
+            const statusEl = document.getElementById('{{ form.status.id_for_label }}');
+            if (statusEl && (!statusEl.value || statusEl.value.trim() === '')) {
+                markInvalid(statusEl, 'Please select a Status.');
+            }
+
+            // 5. Category
+            const catEl = document.getElementById('{{ form.category.id_for_label }}');
+            if (catEl && (!catEl.value || catEl.value.trim() === '')) {
+                markInvalid(catEl, 'Please select a Category.');
+            }
+
+            // 6. Printed MRP
             if (typeof ensurePricingSynced === 'function') ensurePricingSynced();
             const mrpEl = document.getElementById('{{ form.mrp.id_for_label }}');
             const priceEl = document.getElementById('{{ form.price.id_for_label }}');
             const m = parseFloat(mrpEl?.value) || parseFloat(priceEl?.value) || 0;
             if (isNaN(m) || m <= 0) {
                 markInvalid(mrpEl || priceEl, 'Printed MRP (₹) is required and must be greater than 0.');
-            }
-
-            // 6. Category
-            const catEl = document.getElementById('{{ form.category.id_for_label }}');
-            if (catEl && (!catEl.value || catEl.value.trim() === '')) {
-                markInvalid(catEl, 'Please select a Category.');
-            }
-
-            // 7. Status
-            const statusEl = document.getElementById('{{ form.status.id_for_label }}');
-            if (statusEl && (!statusEl.value || statusEl.value.trim() === '')) {
-                markInvalid(statusEl, 'Please select a Status.');
             }
 
             // 8. Variants validation

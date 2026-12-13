@@ -121,6 +121,14 @@
                     vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
                 }
             }
+
+            function syncViewportCookie() {
+                var isMobileVp = document.documentElement.classList.contains('pwa-mobile-standalone') ||
+                    (window.innerWidth > 0 && window.innerWidth <= 768);
+                document.cookie = 'sc_viewport=' + (isMobileVp ? 'mobile' : 'desktop') + '; path=/; SameSite=Lax';
+            }
+            syncViewportCookie();
+            window.addEventListener('resize', syncViewportCookie, { passive: true });
         } catch(e) {}
     })();
     </script>

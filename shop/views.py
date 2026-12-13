@@ -11,6 +11,7 @@ from django.conf import settings
 from shop.models import *
 from .services import CartService
 from common.decorators import *
+from common.utils import is_mobile_request
 import logging
 import razorpay
 from decimal import Decimal
@@ -49,7 +50,8 @@ def home(request):
         products_qs = products_qs.order_by('-created_at')
 
     product_count = products_qs.count()
-    products = products_qs[:15]
+    limit = 16 if is_mobile_request(request) else 15
+    products = products_qs[:limit]
     
     categories = Category.objects.filter(is_active=True)
     cart_count = 0

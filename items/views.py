@@ -12,6 +12,7 @@ from .models import *
 logger = logging.getLogger(__name__)
 from .forms import *
 from common.decorators import *
+from common.utils import is_mobile_request
 from PIL import Image
 import io
 import json
@@ -1404,7 +1405,8 @@ def product_list(request, seller_identifier=None):
     # Pagination
     from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
     page = request.GET.get('page', 1)
-    paginator = Paginator(products, 15)  # 15 items per page for clean grid alignment
+    per_page = 16 if is_mobile_request(request) else 15
+    paginator = Paginator(products, per_page)  # 16 on mobile (2-col), 15 on web (3/5-col)
     try:
         page_obj = paginator.page(page)
     except PageNotAnInteger:
