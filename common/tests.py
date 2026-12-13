@@ -1044,3 +1044,43 @@ class PwaAppInstallTests(TestCase):
         self.assertIn('whatsapp://send', content)
 
 
+class SiteSettingsHtmlRenderingTests(TestCase):
+    """Verify SiteSettings about_us, meta_description, and admin emails handle HTML cleanly."""
+
+    def test_footer_renders_html_about_us_without_escaping(self):
+        from common.models import SiteSettings
+
+        settings_obj = SiteSettings.get_singleton()
+        settings_obj.about_us = (
+            '<p>StallCart is a quality-first online marketplace.</p>'
+            '<p>Buy better. Sell smarter.</p>'
+        )
+        settings_obj.meta_description = '<p>Shop handpicked handmade products across India.</p>'
+        settings_obj.save()
+
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode('utf-8')
+
+        # Footer should render real <p> tags inside .footer-about, never escaped &lt;p&gt;
+        self.assertIn('<div class="footer-about">', content)
+        self.assertIn('<p>StallCart is a quality-first online marketplace.</p>', content)
+        self.assertIn('<p>Buy better. Sell smarter.</p>', content)
+        self.assertNotIn('&lt;p&gt;StallCart is a quality-first', content)
+
+        # Meta tags should strip HTML tags cleanly
+        self.assertIn('<meta name="description" content="Shop handpicked handmade products across India.">', content)
+        self.assertIn('<meta property="og:description" content="Shop handpicked handmade products across India.">', content)
+        self.assertIn('<meta name="twitter:description" content="Shop handpicked handmade products across India.">', content)
+
+    def test_get_admin_notification_emails_strips_html_wrapper(self):
+        from common.models import SiteSettings
+
+        settings_obj = SiteSettings.get_singleton()
+        settings_obj.admin_notification_emails = '<p>stallcart.in@gmail.com</p>'
+        settings_obj.save()
+
+        self.assertEqual(settings_obj.get_admin_notification_emails(), ['stallcart.in@gmail.com'])
+
+
+

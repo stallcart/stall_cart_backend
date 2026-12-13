@@ -133,12 +133,12 @@
     })();
     </script>
     <title>{% block title %}{{ site_settings.site_name|default:"StallCart" }}{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
+    <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description|striptags|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
 
     <!-- Open Graph / Facebook / WhatsApp -->
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:title" content="{% block og_title %}{{ site_settings.site_name|default:"StallCart" }}{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}{{ site_settings.meta_description|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ site_settings.meta_description|striptags|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
     <meta property="og:image" content="{% block og_image %}{% if request %}{% if 'localhost' in request.get_host or '127.0.0.1' in request.get_host %}http{% else %}https{% endif %}://{{ request.get_host }}{% if site_settings.logo_primary %}{{ site_settings.logo_primary.url }}{% else %}{% static 'images/icons/android-chrome-512x512.png' %}{% endif %}{% endif %}{% endblock %}">
     <meta property="og:image:secure_url" content="{% block og_image_secure %}{% if request %}{% if 'localhost' in request.get_host or '127.0.0.1' in request.get_host %}http{% else %}https{% endif %}://{{ request.get_host }}{% if site_settings.logo_primary %}{{ site_settings.logo_primary.url }}{% else %}{% static 'images/icons/android-chrome-512x512.png' %}{% endif %}{% endif %}{% endblock %}">
     <meta property="og:image:width" content="512">
@@ -150,7 +150,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{% block twitter_title %}{{ site_settings.site_name|default:"StallCart" }}{% endblock %}">
-    <meta name="twitter:description" content="{% block twitter_description %}{{ site_settings.meta_description|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}{{ site_settings.meta_description|striptags|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
     <meta name="twitter:image" content="{% block twitter_image %}{% if request %}{% if 'localhost' in request.get_host or '127.0.0.1' in request.get_host %}http{% else %}https{% endif %}://{{ request.get_host }}{% if site_settings.logo_primary %}{{ site_settings.logo_primary.url }}{% else %}{% static 'images/icons/android-chrome-512x512.png' %}{% endif %}{% endif %}{% endblock %}">
 
     <!-- Favicon & App Icons -->
@@ -184,7 +184,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-    <link href="{% static 'css/style.css' %}?v=20261120_01" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}?v=20261213_01" rel="stylesheet">
 
     {% block extra_css %}{% endblock %}
 
@@ -633,7 +633,17 @@
                 <!-- Brand -->
                 <div class="footer-brand-col">
                     <a href="{% url 'shop:home' %}" class="footer-logo">Stall<span>Cart</span></a>
-                    <p>{{ site_settings.about_us|default:"Your one-stop destination for premium fashion at unbeatable prices. Quality products, fast delivery, excellent service." }}</p>
+                    <div class="footer-about">
+                        {% if site_settings.about_us %}
+                            {% if '<p' in site_settings.about_us or '<br' in site_settings.about_us or '<div' in site_settings.about_us or '<ul' in site_settings.about_us or '<strong' in site_settings.about_us %}
+                                {{ site_settings.about_us|safe }}
+                            {% else %}
+                                <p>{{ site_settings.about_us|linebreaksbr }}</p>
+                            {% endif %}
+                        {% else %}
+                            <p>Your one-stop destination for premium fashion at unbeatable prices. Quality products, fast delivery, excellent service.</p>
+                        {% endif %}
+                    </div>
                     {% if site_settings.social_instagram or site_settings.social_facebook or site_settings.social_twitter or site_settings.social_youtube %}
                     <h5 class="footer-social-title">Follow Us</h5>
                     <div class="footer-social">

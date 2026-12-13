@@ -1819,6 +1819,13 @@ h4 { font-size: 1rem; font-weight: 600; }
     margin-bottom: 20px;
     color: var(--gray-400);
 }
+.footer-brand-col .footer-about p {
+    max-width: 340px;
+    margin-bottom: 10px;
+}
+.footer-brand-col .footer-about p:last-child {
+    margin-bottom: 18px;
+}
 
 .footer-social-title {
     color: var(--white);
@@ -1992,6 +1999,12 @@ h4 { font-size: 1rem; font-weight: 600; }
         margin: 0 auto 16px auto;
         font-size: 0.85rem;
         line-height: 1.55;
+    }
+    .footer-brand-col .footer-about p {
+        margin: 0 auto 10px auto;
+    }
+    .footer-brand-col .footer-about p:last-child {
+        margin-bottom: 16px;
     }
     .footer-social-title {
         text-align: center;

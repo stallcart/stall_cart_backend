@@ -5,9 +5,9 @@
         script.src = 'https://cdnjs.cloudflare.com/ajax/libs/tinymce/6.8.2/tinymce.min.js';
         script.referrerPolicy = 'origin';
         script.onload = function() {
-            // Target all textarea fields in the admin page
+            // Target only rich-text content fields (avoid meta_description & admin_notification_emails)
             tinymce.init({
-                selector: 'textarea',
+                selector: '#id_about_us, #id_cancellation_policy, #id_return_policy, #id_terms_conditions, #id_privacy_policy',
                 height: 350,
                 menubar: false,
                 plugins: 'advlist autolink lists link image charmap preview anchor searchreplace visualblocks code fullscreen insertdatetime media table code help wordcount',

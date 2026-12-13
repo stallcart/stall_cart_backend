@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ site_settings.site_name|default:"StallCart" }}{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
+    <meta name="description" content="{% block meta_description %}{{ site_settings.meta_description|striptags|default:"Shop premium fashion at unbeatable prices" }}{% endblock %}">
 
     <!-- Favicon & App Icons -->
     <link rel="shortcut icon" href="{% static 'favicon.ico' %}">
@@ -418,7 +418,17 @@
         <div class="footer-grid">
             <div>
                 <h4>{{ site_settings.site_name|default:"StallCart" }}</h4>
-                <p>{{ site_settings.about_us|default:"Your one-stop destination for premium fashion at unbeatable prices. Quality products, fast delivery, and excellent customer service." }}</p>
+                <div class="footer-about">
+                    {% if site_settings.about_us %}
+                        {% if '<p' in site_settings.about_us or '<br' in site_settings.about_us or '<div' in site_settings.about_us or '<ul' in site_settings.about_us or '<strong' in site_settings.about_us %}
+                            {{ site_settings.about_us|safe }}
+                        {% else %}
+                            <p>{{ site_settings.about_us|linebreaksbr }}</p>
+                        {% endif %}
+                    {% else %}
+                        <p>Your one-stop destination for premium fashion at unbeatable prices. Quality products, fast delivery, and excellent customer service.</p>
+                    {% endif %}
+                </div>
             </div>
             <div>
                 <h4>Policies</h4>

@@ -362,8 +362,11 @@ class SiteSettings(models.Model):
         Falls back to contact_email (if not excluded) or stallcart.in@gmail.com.
         """
         raw = self.admin_notification_emails or ''
-        emails = []
+        import html
         import re
+        from django.utils.html import strip_tags
+        raw = html.unescape(strip_tags(raw))
+        emails = []
         for part in re.split(r'[,;\n\r\s]+', raw):
             cleaned = part.strip().lower()
             if cleaned and '@' in cleaned and '.' in cleaned:

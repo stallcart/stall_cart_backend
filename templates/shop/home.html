@@ -3,7 +3,7 @@
 {% load static %}
 {% load custom_filters %}
 {% block title %}{{ site_settings.site_name|default:"StallCart" }} — Premium Fashion at Unbeatable Prices{% endblock %}
-{% block meta_description %}{{ site_settings.meta_description|default:"Shop premium fashion for men & women. Free delivery, easy returns, 100% original products." }}{% endblock %}
+{% block meta_description %}{{ site_settings.meta_description|striptags|default:"Shop premium fashion for men & women. Free delivery, easy returns, 100% original products." }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -1765,7 +1765,7 @@
         </h1>
 
         <p class="hero-subtitle">
-            {{ site_settings.meta_description|default:"From graceful Sarees to modern Streetwear — hand-picked pieces delivered fast across India." }}
+            {{ site_settings.meta_description|striptags|default:"From graceful Sarees to modern Streetwear — hand-picked pieces delivered fast across India." }}
         </p>
 
         <div class="hero-actions">
