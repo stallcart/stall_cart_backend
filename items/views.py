@@ -265,6 +265,7 @@ def admin_dashboard(request):
     # ── Filters ──────────────────────────────────────────────────────────────
     search   = request.GET.get('search', '').strip()
     status   = request.GET.get('status', '').strip()
+    stock    = request.GET.get('stock', '').strip()
     cat_id   = request.GET.get('category', '').strip()
     seller_id = request.GET.get('seller', '').strip()   # admin only
 
@@ -274,8 +275,12 @@ def admin_dashboard(request):
             Q(sku__icontains=search) |
             Q(brand__icontains=search)
         )
-    if status:
+    if status == 'out_of_stock':
+        products = products.filter(Q(status='out_of_stock') | Q(stock=0))
+    elif status:
         products = products.filter(status=status)
+    if stock == 'low':
+        products = products.filter(stock__lte=5, stock__gt=0)
     if cat_id:
         products = products.filter(category_id=cat_id)
     if seller_id and request.user.is_admin:
@@ -305,15 +310,10 @@ def admin_dashboard(request):
         has_bank_details = bool(sel.bank_name and sel.account_number and sel.ifsc_code and sel.account_holder_name)
 
     # Pagination
-    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    from django.core.paginator import Paginator
     page = request.GET.get('page', 1)
-    paginator = Paginator(products.order_by('-created_at'), 10)
-    try:
-        paginated_products = paginator.page(page)
-    except PageNotAnInteger:
-        paginated_products = paginator.page(1)
-    except EmptyPage:
-        paginated_products = paginator.page(paginator.num_pages)
+    paginator = Paginator(products.order_by('-created_at', '-id'), 10)
+    paginated_products = paginator.get_page(page)
 
     context = {
         'products':     paginated_products,
@@ -326,6 +326,7 @@ def admin_dashboard(request):
         'filters': {
             'search':   search,
             'status':   status,
+            'stock':    stock,
             'category': cat_id,
             'seller':   seller_id,
         },
@@ -346,6 +347,7 @@ def seller_dashboard(request):
     # Apply search and filtering
     search   = request.GET.get('search', '').strip()
     status   = request.GET.get('status', '').strip()
+    stock    = request.GET.get('stock', '').strip()
     cat_id   = request.GET.get('category', '').strip()
 
     if search:
@@ -354,8 +356,12 @@ def seller_dashboard(request):
             Q(sku__icontains=search) |
             Q(brand__icontains=search)
         )
-    if status:
+    if status == 'out_of_stock':
+        products = products.filter(Q(status='out_of_stock') | Q(stock=0))
+    elif status:
         products = products.filter(status=status)
+    if stock == 'low':
+        products = products.filter(stock__lte=5, stock__gt=0)
     if cat_id:
         products = products.filter(category_id=cat_id)
 
@@ -372,15 +378,10 @@ def seller_dashboard(request):
     }
 
     # Pagination
-    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    from django.core.paginator import Paginator
     page = request.GET.get('page', 1)
-    paginator = Paginator(products.order_by('-created_at'), 10)
-    try:
-        paginated_products = paginator.page(page)
-    except PageNotAnInteger:
-        paginated_products = paginator.page(1)
-    except EmptyPage:
-        paginated_products = paginator.page(paginator.num_pages)
+    paginator = Paginator(products.order_by('-created_at', '-id'), 10)
+    paginated_products = paginator.get_page(page)
 
     try:
         from orders.models import OrderItem, SellerSettlement
@@ -1319,10 +1320,12 @@ def product_list(request, seller_identifier=None):
 
         # 3. If accessed on /products/?seller=<slug> or /items/products/?seller=<slug> without filters, redirect to clean /store/<slug>/
         if current_seller and seller_identifier is None and not category_slugs and not genders and not min_price and not max_price and not search:
-            sort_param = request.GET.get('sort')
+            query_dict = request.GET.copy()
+            query_dict.pop('seller', None)
+            query_dict.pop('seller_id', None)
             target_url = current_seller.get_store_url()
-            if sort_param:
-                target_url = f"{target_url}?sort={sort_param}"
+            if query_dict:
+                target_url = f"{target_url}?{query_dict.urlencode()}"
             return redirect(target_url)
 
     show_gender_filter = True
@@ -1400,19 +1403,14 @@ def product_list(request, seller_identifier=None):
         'name_asc': 'name',
     }
     order_by = sort_options.get(sort, '-created_at')
-    products = products.order_by(order_by)
+    products = products.order_by(order_by, '-id')
 
     # Pagination
-    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    from django.core.paginator import Paginator
     page = request.GET.get('page', 1)
     per_page = 16 if is_mobile_request(request) else 15
     paginator = Paginator(products, per_page)  # 16 on mobile (2-col), 15 on web (3/5-col)
-    try:
-        page_obj = paginator.page(page)
-    except PageNotAnInteger:
-        page_obj = paginator.page(1)
-    except EmptyPage:
-        page_obj = paginator.page(paginator.num_pages)
+    page_obj = paginator.get_page(page)
 
     canonical_store_url = ""
     if current_seller:
@@ -2169,7 +2167,7 @@ def verify_sellers_view(request):
     sellers = sellers.annotate(
         product_count=Count('products', filter=Q(products__status='published'), distinct=True),
         total_orders=Count('products__orderitem', filter=Q(products__orderitem__order__status='Delivered'), distinct=True)
-    ).order_by('-created_at')
+    ).order_by('-created_at', '-id')
     
     total_count = SellerProfile.objects.count()
     pending_count = SellerProfile.objects.filter(is_verified=False, is_active=True).count()
@@ -2177,15 +2175,10 @@ def verify_sellers_view(request):
     rejected_count = SellerProfile.objects.filter(is_active=False).count()
 
     # Pagination
-    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+    from django.core.paginator import Paginator
     page = request.GET.get('page', 1)
     paginator = Paginator(sellers, 15)
-    try:
-        paginated_sellers = paginator.page(page)
-    except PageNotAnInteger:
-        paginated_sellers = paginator.page(1)
-    except EmptyPage:
-        paginated_sellers = paginator.page(paginator.num_pages)
+    paginated_sellers = paginator.get_page(page)
     
     context = {
         'sellers': paginated_sellers,

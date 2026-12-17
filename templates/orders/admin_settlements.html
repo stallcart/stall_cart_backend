@@ -351,15 +351,17 @@
 
             <!-- Pagination -->
             {% if settlements.has_other_pages %}
-            <div style="display: flex; justify-content: center; gap: 8px; margin-top: 20px; align-items: center;">
+            <div style="display: flex; justify-content: center; gap: 8px; margin-top: 20px; align-items: center; flex-wrap: wrap;">
                 {% if settlements.has_previous %}
-                    <a href="?page={{ settlements.previous_page_number }}&tab=history&status={{ filters.status }}&q={{ filters.q }}" class="btn-outline" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--gray-300); color: var(--gray-700);">Previous</a>
+                    <a href="?{% modify_query request page=1 tab='history' %}" class="btn-outline" style="padding: 6px 10px; font-size: 0.8rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--gray-300); color: var(--gray-700);">« First</a>
+                    <a href="?{% modify_query request page=settlements.previous_page_number tab='history' %}" class="btn-outline" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--gray-300); color: var(--gray-700);">‹ Previous</a>
                 {% endif %}
-                <span style="font-size: 0.85rem; color: var(--gray-600);">
+                <span style="font-size: 0.85rem; color: var(--gray-600); padding: 0 6px;">
                     Page {{ settlements.number }} of {{ settlements.paginator.num_pages }}
                 </span>
                 {% if settlements.has_next %}
-                    <a href="?page={{ settlements.next_page_number }}&tab=history&status={{ filters.status }}&q={{ filters.q }}" class="btn-outline" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--gray-300); color: var(--gray-700);">Next</a>
+                    <a href="?{% modify_query request page=settlements.next_page_number tab='history' %}" class="btn-outline" style="padding: 6px 12px; font-size: 0.8rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--gray-300); color: var(--gray-700);">Next ›</a>
+                    <a href="?{% modify_query request page=settlements.paginator.num_pages tab='history' %}" class="btn-outline" style="padding: 6px 10px; font-size: 0.8rem; border-radius: 4px; text-decoration: none; border: 1px solid var(--gray-300); color: var(--gray-700);">Last »</a>
                 {% endif %}
             </div>
             {% endif %}

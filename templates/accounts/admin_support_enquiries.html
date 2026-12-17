@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load custom_filters %}
 
 {% block title %}User Support Enquiries | {{ site_settings.site_name }}{% endblock %}
 
@@ -364,27 +365,29 @@
             </div>
             <div class="pagination-nav">
                 {% if enquiries.has_previous %}
-                    <a href="?page={{ enquiries.previous_page_number }}&status={{ status_filter }}{% if search_query %}&search={{ search_query }}{% endif %}" class="pagination-btn">
-                        &laquo; Previous
+                    <a href="?{% modify_query request page=1 %}" class="pagination-btn" title="First Page">&laquo; First</a>
+                    <a href="?{% modify_query request page=enquiries.previous_page_number %}" class="pagination-btn" title="Previous Page">
+                        &lsaquo; Previous
                     </a>
                 {% else %}
-                    <a href="#" class="pagination-btn disabled">&laquo; Previous</a>
+                    <span class="pagination-btn disabled">&lsaquo; Previous</span>
                 {% endif %}
 
                 {% for num in enquiries.paginator.page_range %}
                     {% if enquiries.number == num %}
-                        <a href="#" class="pagination-btn active" style="background:var(--blue-500); color:white; border-color:var(--blue-500);">{{ num }}</a>
+                        <span class="pagination-btn active" style="background:var(--blue-500); color:white; border-color:var(--blue-500);">{{ num }}</span>
                     {% elif num > enquiries.number|add:'-3' and num < enquiries.number|add:'3' %}
-                        <a href="?page={{ num }}&status={{ status_filter }}{% if search_query %}&search={{ search_query }}{% endif %}" class="pagination-btn">{{ num }}</a>
+                        <a href="?{% modify_query request page=num %}" class="pagination-btn">{{ num }}</a>
                     {% endif %}
                 {% endfor %}
 
                 {% if enquiries.has_next %}
-                    <a href="?page={{ enquiries.next_page_number }}&status={{ status_filter }}{% if search_query %}&search={{ search_query }}{% endif %}" class="pagination-btn">
-                        Next &raquo;
+                    <a href="?{% modify_query request page=enquiries.next_page_number %}" class="pagination-btn" title="Next Page">
+                        Next &rsaquo;
                     </a>
+                    <a href="?{% modify_query request page=enquiries.paginator.num_pages %}" class="pagination-btn" title="Last Page">Last &raquo;</a>
                 {% else %}
-                    <a href="#" class="pagination-btn disabled">Next &raquo;</a>
+                    <span class="pagination-btn disabled">Next &rsaquo;</span>
                 {% endif %}
             </div>
         </div>

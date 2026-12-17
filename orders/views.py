@@ -3418,7 +3418,7 @@ def admin_settlements_dashboard(request):
 
     settlements_qs = SellerSettlement.objects.select_related(
         'seller', 'seller__user'
-    ).prefetch_related('order_items').order_by('-created_at')
+    ).prefetch_related('order_items').order_by('-created_at', '-id')
 
     status_filter = request.GET.get('status', '').strip()
     if status_filter:

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load custom_filters %}
 
 {% block title %}Verify Sellers - Admin Panel{% endblock %}
 
@@ -601,18 +602,26 @@
         </div>
         
         <!-- Pagination -->
-        {% if has_prev or has_next %}
+        {% if sellers.has_other_pages %}
         <div class="pagination-admin">
-            {% if has_prev %}
-                <a href="?page={{ page|add:'-1' }}&status={{ current_filter }}&search={{ search_query }}" class="page-link">←</a>
+            {% if sellers.has_previous %}
+                <a href="?{% modify_query request page=1 %}" class="page-link" title="First Page">«</a>
+                <a href="?{% modify_query request page=sellers.previous_page_number %}" class="page-link" title="Previous Page">←</a>
             {% else %}
                 <span class="page-link" style="opacity: 0.4; cursor: not-allowed;">←</span>
             {% endif %}
-            
-            <span class="page-link active">{{ page }}</span>
-            
-            {% if has_next %}
-                <a href="?page={{ page|add:'1' }}&status={{ current_filter }}&search={{ search_query }}" class="page-link">→</a>
+
+            {% for num in sellers.paginator.page_range %}
+                {% if sellers.number == num %}
+                    <span class="page-link active">{{ num }}</span>
+                {% elif num > sellers.number|add:'-3' and num < sellers.number|add:'3' %}
+                    <a href="?{% modify_query request page=num %}" class="page-link">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if sellers.has_next %}
+                <a href="?{% modify_query request page=sellers.next_page_number %}" class="page-link" title="Next Page">→</a>
+                <a href="?{% modify_query request page=sellers.paginator.num_pages %}" class="page-link" title="Last Page">»</a>
             {% else %}
                 <span class="page-link" style="opacity: 0.4; cursor: not-allowed;">→</span>
             {% endif %}

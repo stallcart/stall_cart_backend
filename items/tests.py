@@ -1150,10 +1150,37 @@ class ProductListPaginationTests(TestCase):
         self.assertEqual(len(response.context['products']), 10)
         self.assertEqual(response.context['products'].paginator.count, 20)
         
-        # Request page 2
+        # Request page 2 and verify Back/First links do NOT duplicate page=
         response = self.client.get(f"{url}?page=2")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context['products']), 10)
+        content = response.content.decode('utf-8')
+        self.assertIn('href="?page=1"', content)
+        self.assertNotIn('page=1&amp;page=2', content)
+        self.assertNotIn('page=2&amp;page=2', content)
+
+        # Out-of-range page clamps cleanly
+        response_oob = self.client.get(f"{url}?page=99")
+        self.assertEqual(response_oob.status_code, 200)
+        self.assertEqual(response_oob.context['products'].number, 2)
+
+        # Low stock filter (?stock=low) and out_of_stock filter (?status=out_of_stock)
+        from items.models import Product
+        Product.objects.create(
+            seller=self.seller_profile,
+            category=self.category,
+            name="OOS Product",
+            price=50.0,
+            stock=0,
+            status="out_of_stock",
+        )
+        res_low = self.client.get(f"{url}?stock=low")
+        self.assertEqual(res_low.status_code, 200)
+        self.assertEqual(res_low.context['products'].paginator.count, 20)
+
+        res_oos = self.client.get(f"{url}?status=out_of_stock")
+        self.assertEqual(res_oos.status_code, 200)
+        self.assertEqual(res_oos.context['products'].paginator.count, 1)
         
     def test_public_product_list_pagination(self):
         from django.urls import reverse
@@ -1166,10 +1193,28 @@ class ProductListPaginationTests(TestCase):
         self.assertEqual(response.context['page_obj'].paginator.count, 20)
         self.assertTrue(response.context['is_paginated'])
         
-        # Request page 2
+        # Request page 2 and verify Back/First links do NOT duplicate page=
         response = self.client.get(f"{url}?page=2")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context['products']), 5)
+        content = response.content.decode('utf-8')
+        self.assertIn('href="?page=1"', content)
+        self.assertNotIn('page=1&amp;page=2', content)
+
+        # Storefront (/items/store/<slug>/) page 2 Back/First links also clean
+        store_url = self.seller_profile.get_store_url()
+        res_store = self.client.get(f"{store_url}?sort=newest&page=2")
+        self.assertEqual(res_store.status_code, 200)
+        self.assertEqual(len(res_store.context['products']), 5)
+        store_html = res_store.content.decode('utf-8')
+        self.assertIn('page=1', store_html)
+        self.assertIn('sort=newest', store_html)
+        self.assertNotIn('page=1&amp;sort=newest&amp;page=2', store_html)
+
+        # Redirect from /items/products/?seller=<slug>&page=2 preserves page=2
+        res_redir = self.client.get(f"{url}?seller={self.seller_profile.slug}&page=2")
+        self.assertEqual(res_redir.status_code, 302)
+        self.assertIn('page=2', res_redir.url)
 
     def test_public_product_list_mobile_vs_web_counts(self):
         from django.urls import reverse
@@ -1213,6 +1258,59 @@ class ProductListPaginationTests(TestCase):
         res_cookie = self.client.get('/', HTTP_USER_AGENT=desktop_ua)
         self.assertEqual(res_cookie.status_code, 200)
         self.assertEqual(len(res_cookie.context['products']), 16)
+
+    def test_seller_dashboard_and_admin_views_pagination(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        from common.models import SupportEnquiry
+        from items.models import SellerProfile
+        User = get_user_model()
+
+        # 1. Seller dashboard AJAX pagination (page 1 -> page 2 -> back to page 1)
+        self.client.login(phone="9000000000", password="sellerpassword")
+        sd_url = reverse('items:seller_dashboard')
+        res_p2 = self.client.get(f"{sd_url}?page=2&ajax=1")
+        self.assertEqual(res_p2.status_code, 200)
+        self.assertIn('data-page="1"', res_p2.content.decode('utf-8'))
+
+        # Verify popstate & history sync exist in seller_dashboard
+        res_full = self.client.get(sd_url)
+        self.assertEqual(res_full.status_code, 200)
+        self.assertIn("window.addEventListener('popstate'", res_full.content.decode('utf-8'))
+
+        # 2. Admin pagination on verify_sellers, enquiries, settlements, blog
+        admin_user = User.objects.create_superuser(
+            phone="9999999998",
+            password="adminpassword",
+            full_name="Pagination Admin",
+        )
+        self.client.force_login(admin_user)
+
+        for idx in range(18):
+            u = User.objects.create_user(
+                phone=f"91000000{idx:02d}",
+                password="pass",
+                role="seller",
+                full_name=f"Verify Seller {idx}",
+            )
+            SellerProfile.objects.create(user=u, shop_name=f"Verify Shop {idx}")
+            SupportEnquiry.objects.create(name=f"User {idx}", phone=f"92000000{idx:02d}", message="Help")
+
+        res_vs = self.client.get(reverse('items:verify_sellers') + "?status=all&search=Verify&page=2")
+        self.assertEqual(res_vs.status_code, 200)
+        vs_html = res_vs.content.decode('utf-8')
+        self.assertIn('page=1', vs_html)
+        self.assertNotIn('page=1&amp;status=all&amp;page=2', vs_html)
+
+        res_enq = self.client.get(reverse('accounts:admin_support_enquiries') + "?status=all&search=Help&page=2")
+        self.assertEqual(res_enq.status_code, 200)
+        self.assertIn('page=1', res_enq.content.decode('utf-8'))
+
+        res_settle = self.client.get(reverse('orders:admin_settlements_dashboard') + "?tab=history")
+        self.assertEqual(res_settle.status_code, 200)
+
+        res_blog = self.client.get(reverse('blog:blog_list'))
+        self.assertEqual(res_blog.status_code, 200)
 
 
 class ProductSlugLengthAndUniquenessTests(TestCase):

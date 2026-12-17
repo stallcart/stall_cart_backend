@@ -7,7 +7,7 @@ from items.models import Product
 
 def blog_list(request):
     """Blog listing page with dynamic categories"""
-    posts = Post.objects.filter(is_published=True).order_by('-created_at')
+    posts = Post.objects.filter(is_published=True).order_by('-created_at', '-id')
     
     # ✅ Filter by Category (if selected)
     category_slug = request.GET.get('category')

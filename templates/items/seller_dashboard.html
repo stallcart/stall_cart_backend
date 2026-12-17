@@ -599,7 +599,7 @@ searchQuery?.addEventListener('input', () => {
 categorySelect?.addEventListener('change', () => fetchFilteredProducts(1));
 statusSelect?.addEventListener('change', () => fetchFilteredProducts(1));
 
-function fetchFilteredProducts(page = 1) {
+function fetchFilteredProducts(page = 1, updateHistory = true) {
     const search = searchQuery?.value.trim() || '';
     const category = categorySelect?.value || '';
     const status = statusSelect?.value || '';
@@ -617,6 +617,19 @@ function fetchFilteredProducts(page = 1) {
         page: page,
         ajax: '1'
     });
+
+    if (updateHistory && history.pushState) {
+        const cleanParams = new URLSearchParams();
+        if (search) cleanParams.set('search', search);
+        if (category) cleanParams.set('category', category);
+        if (status) cleanParams.set('status', status);
+        if (parseInt(page, 10) > 1) cleanParams.set('page', String(page));
+        const qs = cleanParams.toString();
+        const nextUrl = window.location.pathname + (qs ? `?${qs}` : '') + (window.location.hash || '');
+        if (nextUrl !== window.location.pathname + window.location.search + window.location.hash) {
+            history.pushState({ page: String(page), search, category, status }, '', nextUrl);
+        }
+    }
     
     fetch(`?${params.toString()}`, {
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -808,9 +821,10 @@ function bindInteractiveEvents() {
                         row.style.transform = 'translateX(-20px)';
                         setTimeout(() => {
                             row.remove();
-                            // If table is empty, reload dashboard state
+                            // If table is empty, reload current page (backend clamps to last valid page)
                             if (document.querySelectorAll('#productsTableBody tr').length === 0) {
-                                fetchFilteredProducts(1);
+                                const curPage = parseInt(document.querySelector('.page-link.active')?.textContent || '1', 10);
+                                fetchFilteredProducts(curPage);
                             }
                         }, 350);
                     }
@@ -918,7 +932,10 @@ function switchHubTab(tabName) {
         }
     });
     if (history.pushState) {
-        history.pushState(null, null, `#${tabName}`);
+        const nextHash = `#${tabName}`;
+        if (window.location.hash !== nextHash) {
+            history.pushState(null, null, window.location.pathname + window.location.search + nextHash);
+        }
     } else {
         location.hash = `#${tabName}`;
     }
@@ -974,6 +991,15 @@ function initHubTab() {
     }
 }
 window.addEventListener('hashchange', initHubTab);
+window.addEventListener('popstate', () => {
+    initHubTab();
+    const urlParams = new URLSearchParams(window.location.search);
+    if (searchQuery) searchQuery.value = urlParams.get('search') || '';
+    if (categorySelect) categorySelect.value = urlParams.get('category') || '';
+    if (statusSelect) statusSelect.value = urlParams.get('status') || '';
+    const pageNum = urlParams.get('page') || 1;
+    fetchFilteredProducts(pageNum, false);
+});
 
 // Initial Bind
 document.addEventListener('DOMContentLoaded', () => {

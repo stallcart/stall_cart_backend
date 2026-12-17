@@ -65,7 +65,7 @@ def modify_query(request, **kwargs):
     updated = request.GET.copy()
     for k, v in kwargs.items():
         if v is not None:
-            updated[k] = v
+            updated[k] = str(v)
         else:
             updated.pop(k, None)
     return updated.urlencode()

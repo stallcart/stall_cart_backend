@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load custom_filters %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -140,7 +141,7 @@
         <button type="submit" class="btn-primary">
             <i class="fa fa-filter"></i> Filter
         </button>
-        {% if filters.search or filters.status or filters.category or filters.seller %}
+        {% if filters.search or filters.status or filters.stock or filters.category or filters.seller %}
             <a href="{% url 'items:admin_dashboard' %}" class="btn-outline">
                 <i class="fa fa-times"></i> Clear
             </a>
@@ -326,14 +327,14 @@
 
     <!-- Pagination (if needed) -->
     {% if products.has_other_pages %}
-    <div style="display: flex; justify-content: center; gap: 8px; margin-top: 24px; flex-wrap: wrap;">
+    <div style="display: flex; justify-content: center; gap: 8px; margin-top: 24px; flex-wrap: wrap; align-items: center;">
         {% if products.has_previous %}
-            <a href="?page=1{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}" 
-               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">
+            <a href="?{% modify_query request page=1 %}" 
+               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;" title="First Page">
                 <i class="fa fa-angle-double-left"></i>
             </a>
-            <a href="?page={{ products.previous_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}" 
-               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">
+            <a href="?{% modify_query request page=products.previous_page_number %}" 
+               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;" title="Previous Page">
                 <i class="fa fa-angle-left"></i>
             </a>
         {% endif %}
@@ -342,18 +343,18 @@
             {% if products.number == num %}
                 <span class="btn-primary" style="padding: 8px 14px; font-size: 0.85rem; cursor: default;">{{ num }}</span>
             {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
-                <a href="?page={{ num }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}" 
+                <a href="?{% modify_query request page=num %}" 
                    class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">{{ num }}</a>
             {% endif %}
         {% endfor %}
         
         {% if products.has_next %}
-            <a href="?page={{ products.next_page_number }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}" 
-               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">
+            <a href="?{% modify_query request page=products.next_page_number %}" 
+               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;" title="Next Page">
                 <i class="fa fa-angle-right"></i>
             </a>
-            <a href="?page={{ products.paginator.num_pages }}{% if request.GET.urlencode %}&{{ request.GET.urlencode }}{% endif %}" 
-               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;">
+            <a href="?{% modify_query request page=products.paginator.num_pages %}" 
+               class="btn-outline" style="padding: 8px 14px; font-size: 0.85rem;" title="Last Page">
                 <i class="fa fa-angle-double-right"></i>
             </a>
         {% endif %}
