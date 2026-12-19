@@ -30,6 +30,7 @@ handler500 ='common.views.custom_500'
 handler400 = 'common.views.custom_400'
 urlpatterns = [
 
+    path('admin/mcp-copilot/', include('mcp_admin.urls')),
     path('admin/', admin.site.urls),
     path('', include('shop.urls')),           # Main shop
     path('accounts/', include('accounts.urls')), # Auth
