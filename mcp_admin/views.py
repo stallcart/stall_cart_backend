@@ -8,12 +8,24 @@ import json
 import re
 from typing import Any
 
-from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from .registry import execute_tool, get_all_tools
+
+
+def _is_admin_or_staff(user) -> bool:
+    return bool(
+        user.is_authenticated
+        and (
+            user.is_superuser
+            or user.is_staff
+            or getattr(user, 'role', None) in ('admin', 'staff')
+        )
+    )
 
 
 def _serialize_tools() -> list[dict[str, Any]]:
@@ -41,25 +53,32 @@ def _serialize_tools() -> list[dict[str, Any]]:
     ]
 
 
-@staff_member_required
+@login_required
 def mcp_copilot_view(request):
-    """Render the Admin MCP Copilot & Tool Runner page inside Django Admin."""
+    """Render the Admin MCP Copilot & Tool Runner page inside StallCart's Admin Panel."""
+    if not _is_admin_or_staff(request.user):
+        messages.error(request, "🔐 Access Denied: Admin or Staff privileges required.")
+        return redirect('shop:home')
+
     tools_list = _serialize_tools()
     return render(
         request,
-        'admin/mcp_admin/copilot.html',
+        'mcp_admin/copilot.html',
         {
-            'title': 'Admin MCP Copilot',
-            'tools_json': json.dumps(tools_list),
+            'title': 'Admin AI Copilot (MCP)',
             'tools': tools_list,
+            'tools_count': len(tools_list),
         },
     )
 
 
-@staff_member_required
+@login_required
 @require_POST
 def mcp_execute_tool_api(request):
     """Execute a specific MCP tool with JSON arguments."""
+    if not _is_admin_or_staff(request.user):
+        return JsonResponse({'ok': False, 'error': 'Access Denied: Admin or Staff privileges required.'}, status=403)
+
     try:
         payload = json.loads(request.body.decode('utf-8'))
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -133,10 +152,13 @@ def _route_smart_query(query: str) -> tuple[str, dict[str, Any]]:
     return 'get_sales_summary', {'days': days}
 
 
-@staff_member_required
+@login_required
 @require_POST
 def mcp_smart_query_api(request):
     """Route a natural-language admin query to the best matching MCP tool."""
+    if not _is_admin_or_staff(request.user):
+        return JsonResponse({'ok': False, 'error': 'Access Denied: Admin or Staff privileges required.'}, status=403)
+
     try:
         payload = json.loads(request.body.decode('utf-8'))
     except (json.JSONDecodeError, UnicodeDecodeError):

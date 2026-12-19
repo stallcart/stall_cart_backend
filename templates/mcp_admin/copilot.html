@@ -1,0 +1,800 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Admin AI Copilot (MCP) | {{ site_settings.site_name|default:"StallCart" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mcp-admin-container {
+        max-width: 1280px;
+        margin: 34px auto 64px;
+        padding: 0 24px;
+    }
+
+    /* Header matching StallCart Admin Control Centre */
+    .mcp-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .mcp-page-title h1 {
+        font-family: 'Syne', sans-serif;
+        font-size: clamp(1.3rem, 3vw, 1.65rem);
+        font-weight: 800;
+        color: var(--gray-900);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .mcp-page-title p {
+        color: var(--gray-500);
+        margin: 6px 0 0 0;
+        font-size: 0.92rem;
+    }
+    .mcp-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .mcp-status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .mcp-status-pill .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    /* Panel cards */
+    .mcp-panel-card {
+        background: var(--white, #ffffff);
+        border: 1.5px solid var(--gray-100, #e2e8f0);
+        border-radius: var(--r-xl, 16px);
+        padding: 22px 24px;
+        margin-bottom: 22px;
+        box-shadow: var(--sh-sm, 0 2px 10px rgba(15, 23, 42, 0.04));
+    }
+
+    /* Smart prompt bar */
+    .mcp-prompt-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .mcp-prompt-input-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 240px;
+    }
+    .mcp-prompt-input-wrap i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--gray-400);
+        font-size: 0.95rem;
+    }
+    .mcp-prompt-input {
+        width: 100%;
+        padding: 12px 14px 12px 40px;
+        border: 1.5px solid var(--gray-200, #cbd5e1);
+        border-radius: var(--r-lg, 10px);
+        font-size: 0.94rem;
+        color: var(--gray-900);
+        background: var(--gray-50, #f8fafc);
+        outline: none;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .mcp-prompt-input:focus {
+        border-color: var(--blue-500, #2874f0);
+        background: #ffffff;
+    }
+    .mcp-prompt-suggestions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+        align-items: center;
+    }
+    .mcp-suggestion-chip {
+        border: 1px solid var(--gray-200);
+        background: var(--gray-50);
+        color: var(--gray-700);
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .mcp-suggestion-chip:hover {
+        background: var(--blue-50, #eff6ff);
+        color: var(--blue-600, #2563eb);
+        border-color: var(--blue-200, #bfdbfe);
+    }
+
+    /* Quick Action Preset Categories */
+    .mcp-presets-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 14px;
+        margin-top: 18px;
+    }
+    .mcp-preset-box {
+        background: var(--gray-50, #f8fafc);
+        border: 1.5px solid var(--gray-100, #e2e8f0);
+        border-radius: var(--r-lg, 12px);
+        padding: 14px 16px;
+        border-top: 3px solid var(--blue-500);
+    }
+    .mcp-preset-box.trust { border-top-color: #dc2626; }
+    .mcp-preset-box.inventory { border-top-color: #059669; }
+    .mcp-preset-box.care { border-top-color: #6366f1; }
+
+    .mcp-preset-box h4 {
+        margin: 0 0 10px 0;
+        font-size: 0.78rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--gray-600);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .mcp-preset-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+    .mcp-chip-btn {
+        background: #ffffff;
+        color: var(--gray-800);
+        border: 1px solid var(--gray-200);
+        border-radius: 8px;
+        padding: 6px 11px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .mcp-chip-btn:hover {
+        border-color: var(--blue-500);
+        color: var(--blue-600);
+        background: var(--blue-50);
+    }
+
+    /* Main 2-column Tool Runner + Output Workspace */
+    .mcp-workspace {
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        gap: 22px;
+        align-items: start;
+    }
+    @media (max-width: 960px) {
+        .mcp-workspace {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .mcp-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1.5px solid var(--gray-100);
+    }
+    .mcp-card-head h3 {
+        margin: 0;
+        font-family: 'Syne', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--gray-900);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .mcp-risk-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .mcp-risk-badge.read {
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+    }
+    .mcp-risk-badge.action {
+        background: #fffbeb;
+        color: #b45309;
+        border: 1px solid #fde68a;
+    }
+
+    .mcp-field {
+        margin-bottom: 14px;
+    }
+    .mcp-field label {
+        display: block;
+        font-weight: 700;
+        font-size: 0.82rem;
+        margin-bottom: 5px;
+        color: var(--gray-700);
+    }
+    .mcp-field small {
+        display: block;
+        color: var(--gray-500);
+        font-size: 0.75rem;
+        margin-top: 4px;
+        line-height: 1.4;
+    }
+    .mcp-field input,
+    .mcp-field select {
+        width: 100%;
+        padding: 9px 11px;
+        border: 1.5px solid var(--gray-200);
+        border-radius: 8px;
+        font-size: 0.88rem;
+        color: var(--gray-900);
+        background: #ffffff;
+        box-sizing: border-box;
+    }
+    .mcp-field input:focus,
+    .mcp-field select:focus {
+        outline: none;
+        border-color: var(--blue-500);
+    }
+
+    /* Output Banners, KPI Grid & Tables */
+    .mcp-summary-banner {
+        background: #eff6ff;
+        border: 1.5px solid #bfdbfe;
+        color: #1e3a8a;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.92rem;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .mcp-error-banner {
+        background: #fef2f2;
+        border: 1.5px solid #fecaca;
+        color: #991b1b;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        margin-bottom: 16px;
+    }
+    .mcp-dryrun-box {
+        background: #fffbeb;
+        border: 1.5px solid #fcd34d;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .mcp-btn-danger {
+        background: #dc2626;
+        color: #ffffff;
+        border: none;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .mcp-btn-danger:hover { background: #b91c1c; }
+
+    .mcp-kv-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+    .mcp-kv {
+        background: var(--gray-50);
+        border: 1px solid var(--gray-200);
+        border-radius: 10px;
+        padding: 12px 14px;
+    }
+    .mcp-kv .k {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--gray-500);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .mcp-kv .v {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: var(--gray-900);
+        margin-top: 4px;
+        word-break: break-word;
+    }
+
+    .mcp-table-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: var(--gray-800);
+        margin: 16px 0 8px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .mcp-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--gray-200);
+        border-radius: 10px;
+        margin-bottom: 16px;
+    }
+    table.mcp-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+    }
+    table.mcp-table th,
+    table.mcp-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--gray-100);
+        text-align: left;
+        vertical-align: top;
+    }
+    table.mcp-table th {
+        background: var(--gray-50);
+        font-weight: 700;
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--gray-600);
+        white-space: nowrap;
+    }
+    table.mcp-table tr:last-child td { border-bottom: none; }
+    table.mcp-table tr:hover td { background: #fafcff; }
+
+    pre.mcp-json {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 14px;
+        border-radius: 10px;
+        overflow-x: auto;
+        font-size: 0.8rem;
+        max-height: 420px;
+        margin-top: 8px;
+    }
+
+    .mcp-empty-output {
+        text-align: center;
+        padding: 48px 20px;
+        color: var(--gray-500);
+    }
+    .mcp-empty-output i {
+        font-size: 2.2rem;
+        color: var(--blue-400);
+        margin-bottom: 12px;
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mcp-admin-container">
+
+    <!-- Page Header -->
+    <div class="mcp-page-header">
+        <div class="mcp-page-title">
+            <h1>
+                <i class="fa fa-robot" style="color: var(--blue-600);"></i>
+                StallCart Admin AI Copilot
+            </h1>
+            <p>Analytics, Fake Seller &amp; Fraud Detection, Low-Stock Alerts, and Customer Care 360° powered by {{ tools_count }} Admin MCP tools.</p>
+        </div>
+        <div class="mcp-header-actions">
+            <span class="mcp-status-pill">
+                <span class="dot"></span>
+                Read-Safe &bull; Dry-Run Protected
+            </span>
+            <a href="{% url 'accounts:admin_business_dashboard' %}" class="btn-outline" style="padding: 9px 16px; font-size: 0.85rem;">
+                <i class="fa fa-arrow-left"></i> Admin Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Natural Language Copilot & One-Click Presets -->
+    <div class="mcp-panel-card">
+        <form id="mcp-smart-form" class="mcp-prompt-form">
+            <div class="mcp-prompt-input-wrap">
+                <i class="fa fa-search"></i>
+                <input
+                    id="mcp-smart-input"
+                    class="mcp-prompt-input"
+                    type="text"
+                    placeholder="Ask anything... e.g. 'top selling items last 7 days', 'find fake sellers', 'lookup customer 9876543210', 'stuck orders'"
+                />
+            </div>
+            <button type="submit" class="btn-primary" style="padding: 12px 22px; font-size: 0.9rem;">
+                <i class="fa fa-bolt"></i> Ask Copilot
+            </button>
+        </form>
+
+        <div class="mcp-prompt-suggestions">
+            <span style="font-size: 0.76rem; font-weight: 700; color: var(--gray-400); text-transform: uppercase;">Try:</span>
+            <button type="button" class="mcp-suggestion-chip" onclick="runSmartPrompt('top selling items last 7 days')">"top selling items last 7 days"</button>
+            <button type="button" class="mcp-suggestion-chip" onclick="runSmartPrompt('find fake sellers')">"find fake sellers"</button>
+            <button type="button" class="mcp-suggestion-chip" onclick="runSmartPrompt('low stock products')">"low stock products"</button>
+            <button type="button" class="mcp-suggestion-chip" onclick="runSmartPrompt('stuck orders')">"stuck orders"</button>
+            <button type="button" class="mcp-suggestion-chip" onclick="runSmartPrompt('pending kyc')">"pending kyc"</button>
+        </div>
+
+        <div class="mcp-presets-grid">
+            <div class="mcp-preset-box">
+                <h4><i class="fa fa-chart-line" style="color: #2563eb;"></i> Sales &amp; Growth</h4>
+                <div class="mcp-preset-btns">
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_top_selling_items', {days:30, limit:10})">Top Selling Items</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_top_sellers', {days:30, limit:10})">Top Sellers</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_sales_summary', {days:30})">Sales Summary</button>
+                </div>
+            </div>
+            <div class="mcp-preset-box trust">
+                <h4><i class="fa fa-shield-alt" style="color: #dc2626;"></i> Trust &amp; Fraud</h4>
+                <div class="mcp-preset-btns">
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('detect_suspicious_sellers', {days:60, min_risk_score:20})">Fake Seller Scan</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('detect_inappropriate_activity', {days:30})">Inappropriate Activity</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_pending_kyc_sellers', {limit:25})">Pending KYC</button>
+                </div>
+            </div>
+            <div class="mcp-preset-box inventory">
+                <h4><i class="fa fa-boxes-stacked" style="color: #059669;"></i> Inventory &amp; Alerts</h4>
+                <div class="mcp-preset-btns">
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_low_stock_products', {})">Low Stock Items</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('notify_low_stock_sellers', {dry_run:true, channel:'both'})">Preview Seller Alerts</button>
+                </div>
+            </div>
+            <div class="mcp-preset-box care">
+                <h4><i class="fa fa-headset" style="color: #6366f1;"></i> Customer Care &amp; Ops</h4>
+                <div class="mcp-preset-btns">
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_delayed_or_stuck_orders', {hours_threshold:48})">Stuck Orders</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_open_support_enquiries', {})">Open Enquiries</button>
+                    <button type="button" class="mcp-chip-btn" onclick="runQuick('get_pending_operations_queue', {})">Returns &amp; Settlements</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workspace: Tool Runner + Results -->
+    <div class="mcp-workspace">
+        <div class="mcp-panel-card">
+            <div class="mcp-card-head">
+                <h3><i class="fa fa-sliders-h" style="color: var(--blue-600);"></i> MCP Tool Runner</h3>
+                <span id="mcp-tool-risk" class="mcp-risk-badge read">Read-Only</span>
+            </div>
+            <div class="mcp-field">
+                <label for="mcp-tool-select">Select MCP Tool</label>
+                <select id="mcp-tool-select" onchange="renderToolParams()"></select>
+                <small id="mcp-tool-desc"></small>
+            </div>
+            <form id="mcp-tool-form" onsubmit="submitSelectedTool(event)">
+                <div id="mcp-tool-params"></div>
+                <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 11px;">
+                    <i class="fa fa-play"></i> Run Selected Tool
+                </button>
+            </form>
+        </div>
+
+        <div class="mcp-panel-card">
+            <div class="mcp-card-head">
+                <h3><i class="fa fa-terminal" style="color: var(--blue-600);"></i> Insights &amp; Output</h3>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span id="mcp-active-tool" style="font-size: 0.82rem; font-weight: 600; color: var(--gray-500);">Ready</span>
+                    <button type="button" id="mcp-copy-btn" class="mcp-chip-btn" style="display: none;" onclick="copyLastJson()">
+                        <i class="fa fa-copy"></i> Copy JSON
+                    </button>
+                </div>
+            </div>
+            <div id="mcp-output">
+                <div class="mcp-empty-output">
+                    <i class="fa fa-wand-magic-sparkles"></i>
+                    <strong style="display: block; color: var(--gray-800); font-size: 1rem; margin-bottom: 6px;">Ready to assist Admin Operations</strong>
+                    <span>Click any quick action above, ask a natural-language question, or run any of the {{ tools_count }} MCP tools from the left panel.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{{ tools|json_script:"mcp-tools-data" }}
+
+<script>
+const TOOLS = JSON.parse(document.getElementById('mcp-tools-data').textContent || '[]');
+const EXECUTE_URL = "{% url 'mcp_admin:execute_tool' %}";
+const QUERY_URL = "{% url 'mcp_admin:smart_query' %}";
+const CSRF_TOKEN = "{{ csrf_token }}";
+let LAST_RESULT = null;
+let PENDING_LIVE_ACTION = null;
+
+function initToolSelect() {
+    const sel = document.getElementById('mcp-tool-select');
+    sel.innerHTML = '';
+    TOOLS.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.name;
+        opt.textContent = `[${t.category}] ${t.title}${t.risk_level === 'action' ? ' (Action)' : ''}`;
+        sel.appendChild(opt);
+    });
+    renderToolParams();
+}
+
+function renderToolParams() {
+    const name = document.getElementById('mcp-tool-select').value;
+    const tool = TOOLS.find(t => t.name === name);
+    if (!tool) return;
+
+    const riskEl = document.getElementById('mcp-tool-risk');
+    if (tool.risk_level === 'action') {
+        riskEl.textContent = 'Action · Dry-Run';
+        riskEl.className = 'mcp-risk-badge action';
+    } else {
+        riskEl.textContent = 'Read-Only';
+        riskEl.className = 'mcp-risk-badge read';
+    }
+
+    document.getElementById('mcp-tool-desc').textContent = tool.description;
+    const container = document.getElementById('mcp-tool-params');
+    container.innerHTML = '';
+
+    tool.params.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'mcp-field';
+        const label = document.createElement('label');
+        label.setAttribute('for', `param_${p.name}`);
+        label.textContent = p.name + (p.required ? ' *' : '');
+        div.appendChild(label);
+
+        let input;
+        if (p.choices && p.choices.length) {
+            input = document.createElement('select');
+            p.choices.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c;
+                o.textContent = c;
+                if (p.default === c) o.selected = true;
+                input.appendChild(o);
+            });
+        } else if (p.param_type === 'bool') {
+            input = document.createElement('select');
+            ['true', 'false'].forEach(v => {
+                const o = document.createElement('option');
+                o.value = v;
+                o.textContent = v;
+                if (String(p.default).toLowerCase() === v) o.selected = true;
+                input.appendChild(o);
+            });
+        } else {
+            input = document.createElement('input');
+            input.type = p.param_type === 'int' ? 'number' : 'text';
+            if (p.default !== null && p.default !== undefined) {
+                input.value = p.default;
+            }
+        }
+        input.id = `param_${p.name}`;
+        input.name = p.name;
+        if (p.required) input.required = true;
+        div.appendChild(input);
+
+        const small = document.createElement('small');
+        small.textContent = p.description;
+        div.appendChild(small);
+        container.appendChild(div);
+    });
+}
+
+async function runQuick(toolName, args) {
+    document.getElementById('mcp-tool-select').value = toolName;
+    renderToolParams();
+    await callExecute(toolName, args);
+}
+
+async function runSmartPrompt(queryText) {
+    const input = document.getElementById('mcp-smart-input');
+    input.value = queryText;
+    document.getElementById('mcp-smart-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}
+
+async function submitSelectedTool(e) {
+    e.preventDefault();
+    const name = document.getElementById('mcp-tool-select').value;
+    const tool = TOOLS.find(t => t.name === name);
+    const args = {};
+    tool.params.forEach(p => {
+        const el = document.getElementById(`param_${p.name}`);
+        if (el && el.value !== '') {
+            args[p.name] = el.value;
+        }
+    });
+    await callExecute(name, args);
+}
+
+async function callExecute(toolName, args) {
+    const out = document.getElementById('mcp-output');
+    document.getElementById('mcp-active-tool').textContent = `Running ${toolName}...`;
+    out.innerHTML = '<div class="mcp-empty-output"><i class="fa fa-spinner fa-spin"></i><span>Running MCP tool...</span></div>';
+
+    try {
+        const res = await fetch(EXECUTE_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN,
+            },
+            body: JSON.stringify({ tool: toolName, arguments: args }),
+        });
+        const data = await res.json();
+        document.getElementById('mcp-active-tool').textContent = `Tool: ${toolName}`;
+        renderResult(toolName, args, data.result || data);
+    } catch (err) {
+        out.innerHTML = `<div class="mcp-error-banner">Request failed: ${escapeHtml(String(err))}</div>`;
+    }
+}
+
+document.getElementById('mcp-smart-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = document.getElementById('mcp-smart-input').value.trim();
+    if (!q) return;
+    const out = document.getElementById('mcp-output');
+    document.getElementById('mcp-active-tool').textContent = 'Routing query...';
+    out.innerHTML = '<div class="mcp-empty-output"><i class="fa fa-spinner fa-spin"></i><span>Analyzing query &amp; running MCP tool...</span></div>';
+
+    try {
+        const res = await fetch(QUERY_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN,
+            },
+            body: JSON.stringify({ query: q }),
+        });
+        const data = await res.json();
+        document.getElementById('mcp-active-tool').textContent = `Matched: ${data.matched_tool || 'N/A'}`;
+        if (data.matched_tool) {
+            document.getElementById('mcp-tool-select').value = data.matched_tool;
+            renderToolParams();
+        }
+        renderResult(data.matched_tool, data.arguments || {}, data.result || data);
+    } catch (err) {
+        out.innerHTML = `<div class="mcp-error-banner">Query failed: ${escapeHtml(String(err))}</div>`;
+    }
+});
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function renderTable(title, rows) {
+    if (!Array.isArray(rows) || rows.length === 0) return '';
+    const cols = Object.keys(rows[0]);
+    let html = `<div class="mcp-table-title"><i class="fa fa-table" style="color: var(--blue-500);"></i> ${escapeHtml(title)} (${rows.length})</div>`;
+    html += '<div class="mcp-table-wrap"><table class="mcp-table"><thead><tr>';
+    cols.forEach(c => { html += `<th>${escapeHtml(c.replace(/_/g, ' '))}</th>`; });
+    html += '</tr></thead><tbody>';
+    rows.forEach(r => {
+        html += '<tr>';
+        cols.forEach(c => {
+            const v = r[c];
+            const cell = (v !== null && typeof v === 'object') ? JSON.stringify(v) : String(v ?? '');
+            html += `<td>${escapeHtml(cell)}</td>`;
+        });
+        html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+}
+
+function renderResult(toolName, args, result) {
+    const out = document.getElementById('mcp-output');
+    const copyBtn = document.getElementById('mcp-copy-btn');
+    LAST_RESULT = result;
+    if (copyBtn) copyBtn.style.display = 'inline-flex';
+
+    if (!result || result.ok === false) {
+        out.innerHTML = `<div class="mcp-error-banner"><i class="fa fa-exclamation-circle"></i> ${escapeHtml(result?.error || 'Tool returned an error')}</div>`;
+        return;
+    }
+
+    let html = '';
+    if (result.summary) {
+        html += `<div class="mcp-summary-banner"><i class="fa fa-info-circle"></i> <span>${escapeHtml(result.summary)}</span></div>`;
+    }
+
+    PENDING_LIVE_ACTION = null;
+    if (result.dry_run === true && (toolName === 'notify_low_stock_sellers' || toolName === 'notify_customer_order_update')) {
+        PENDING_LIVE_ACTION = {
+            toolName,
+            liveArgs: Object.assign({}, args, { dry_run: false }),
+        };
+        html += `<div class="mcp-dryrun-box">
+            <div>
+                <strong style="color: #92400e; display: block; font-size: 0.9rem;">Dry-Run Preview Mode</strong>
+                <span style="color: #78350f; font-size: 0.82rem;">No push notifications or emails have been sent yet. Review recipients below before confirming.</span>
+            </div>
+            <button type="button" class="mcp-btn-danger" onclick="confirmPendingLiveSend()">
+                <i class="fa fa-paper-plane"></i> Confirm &amp; Send Live Notifications
+            </button>
+        </div>`;
+    }
+
+    const kvs = Object.entries(result).filter(([k, v]) => k !== 'ok' && k !== 'summary' && (typeof v !== 'object' || v === null));
+    if (kvs.length) {
+        html += '<div class="mcp-kv-grid">';
+        kvs.forEach(([k, v]) => {
+            html += `<div class="mcp-kv"><div class="k">${escapeHtml(k.replace(/_/g, ' '))}</div><div class="v">${escapeHtml(String(v))}</div></div>`;
+        });
+        html += '</div>';
+    }
+
+    Object.entries(result).forEach(([k, v]) => {
+        if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'object') {
+            html += renderTable(k.replace(/_/g, ' ').toUpperCase(), v);
+        }
+    });
+
+    html += `<details style="margin-top:12px;"><summary style="cursor:pointer; font-weight:700; color:var(--gray-600); font-size:0.85rem;">Raw JSON Response</summary><pre class="mcp-json">${escapeHtml(JSON.stringify(result, null, 2))}</pre></details>`;
+    out.innerHTML = html;
+}
+
+function confirmPendingLiveSend() {
+    if (!PENDING_LIVE_ACTION) return;
+    if (confirm('Are you sure you want to send live notifications (FCM/Email) to users?')) {
+        const { toolName, liveArgs } = PENDING_LIVE_ACTION;
+        callExecute(toolName, liveArgs);
+    }
+}
+
+function copyLastJson() {
+    if (!LAST_RESULT) return;
+    navigator.clipboard?.writeText(JSON.stringify(LAST_RESULT, null, 2))
+        .then(() => {
+            if (window.showToast) window.showToast('JSON copied to clipboard', 'success');
+        })
+        .catch(() => {});
+}
+
+initToolSelect();
+</script>
+{% endblock %}

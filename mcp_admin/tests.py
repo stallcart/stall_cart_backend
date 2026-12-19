@@ -168,18 +168,47 @@ class AdminMCPTests(TestCase):
         self.assertTrue(res_cust_dry['ok'])
         self.assertTrue(res_cust_dry['dry_run'])
 
-    def test_admin_copilot_views_require_staff(self):
+    def test_admin_copilot_views_require_admin_or_staff(self):
+        from django.urls import reverse
+
+        copilot_url = reverse('mcp_admin:copilot')
+        execute_url = reverse('mcp_admin:execute_tool')
+        query_url = reverse('mcp_admin:smart_query')
+        self.assertEqual(copilot_url, '/accounts/admin/mcp-copilot/')
+
         client = Client(HTTP_HOST='localhost')
-        self.assertEqual(client.get('/admin/mcp-copilot/').status_code, 302)
+        self.assertEqual(client.get(copilot_url).status_code, 302)
 
+        # Customer blocked (302 on page, 403 on APIs)
         client.force_login(self.customer)
-        self.assertEqual(client.get('/admin/mcp-copilot/').status_code, 302)
+        self.assertEqual(client.get(copilot_url).status_code, 302)
+        self.assertEqual(
+            client.post(execute_url, data='{"tool": "get_sales_summary"}', content_type='application/json').status_code,
+            403,
+        )
 
+        # Admin user allowed & renders StallCart custom admin panel (extends base.html, not Django admin)
         client.force_login(self.admin)
-        self.assertEqual(client.get('/admin/mcp-copilot/').status_code, 200)
+        resp = client.get(copilot_url)
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        self.assertIn('StallCart Admin AI Copilot', html)
+        self.assertIn('/accounts/admin/dashboard/', html)
+        self.assertNotIn('django-admin-site', html)
+
+        # Staff role user (even without is_staff=True) allowed in StallCart Admin Panel
+        staff_user = User.objects.create_user(
+            phone='+919999000099',
+            email='staff@stallcart.test',
+            full_name='Staff Ops',
+            role='staff',
+            is_verified=True,
+        )
+        client.force_login(staff_user)
+        self.assertEqual(client.get(copilot_url).status_code, 200)
 
         exec_resp = client.post(
-            '/admin/mcp-copilot/api/execute/',
+            execute_url,
             data='{"tool": "get_top_selling_items", "arguments": {"days": 30}}',
             content_type='application/json',
         )
@@ -187,7 +216,7 @@ class AdminMCPTests(TestCase):
         self.assertTrue(exec_resp.json()['result']['ok'])
 
         query_resp = client.post(
-            '/admin/mcp-copilot/api/query/',
+            query_url,
             data='{"query": "find fake sellers"}',
             content_type='application/json',
         )

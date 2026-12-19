@@ -309,12 +309,18 @@
                     <i class="fa fa-clipboard-list"></i>
                     <span class="hide-mobile">Manage Orders</span>
                 </a>
-                {% if user.is_superuser or user.is_staff %}
+                {% if user.is_superuser or user.is_staff or user.role == 'admin' or user.role == 'staff' %}
                     <a href="{% url 'orders:admin_settlements_dashboard' %}"
                        class="nav-link {% if request.resolver_match.url_name == 'admin_settlements_dashboard' %}active{% endif %}"
                        title="Seller Settlements & Payouts">
                         <i class="fa fa-money-bill-wave" style="color: #059669;"></i>
                         <span class="hide-mobile">Payouts</span>
+                    </a>
+                    <a href="{% url 'mcp_admin:copilot' %}"
+                       class="nav-link {% if request.resolver_match.namespace == 'mcp_admin' %}active{% endif %}"
+                       title="Admin AI Copilot (MCP)">
+                        <i class="fa fa-robot" style="color: #2563eb;"></i>
+                        <span class="hide-mobile">AI Copilot</span>
                     </a>
                 {% endif %}
             {% else %}
@@ -488,19 +494,23 @@
                     My Orders
                 </a>
             {% endif %}
-            {% if user.is_seller or user.is_superuser or user.is_staff %}
+            {% if user.is_seller or user.is_superuser or user.is_staff or user.role == 'admin' or user.role == 'staff' %}
                 <a href="{% url 'items:admin_dashboard' %}" class="mobile-nav-item">
                     <span class="mobile-nav-icon"><i class="fa fa-store"></i></span>
                     Seller Panel
                 </a>
-                <a href="{% if user.is_superuser or user.is_staff %}{% url 'orders:admin_orders' %}{% else %}{% url 'orders:seller_orders' %}{% endif %}" class="mobile-nav-item">
+                <a href="{% if user.is_superuser or user.is_staff or user.role == 'admin' or user.role == 'staff' %}{% url 'orders:admin_orders' %}{% else %}{% url 'orders:seller_orders' %}{% endif %}" class="mobile-nav-item">
                     <span class="mobile-nav-icon"><i class="fa fa-clipboard-list"></i></span>
                     Manage Orders
                 </a>
-                {% if user.is_superuser or user.is_staff %}
+                {% if user.is_superuser or user.is_staff or user.role == 'admin' or user.role == 'staff' %}
                     <a href="{% url 'orders:admin_settlements_dashboard' %}" class="mobile-nav-item">
                         <span class="mobile-nav-icon" style="color: #059669;"><i class="fa fa-money-bill-wave"></i></span>
                         Seller Payouts & Settlements
+                    </a>
+                    <a href="{% url 'mcp_admin:copilot' %}" class="mobile-nav-item">
+                        <span class="mobile-nav-icon" style="color: #2563eb;"><i class="fa fa-robot"></i></span>
+                        Admin AI Copilot (MCP)
                     </a>
                 {% endif %}
                 <a href="{% url 'download_seller_manual' %}" class="mobile-nav-item" download>
