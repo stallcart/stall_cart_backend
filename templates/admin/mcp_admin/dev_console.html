@@ -1,0 +1,178 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    .mcp-wrap {
+        max-width: 1240px;
+        margin: 18px auto;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: #0f172a;
+    }
+    .mcp-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .mcp-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .mcp-header h1 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+    .mcp-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+    }
+    .mcp-grid-2 { display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    @media (max-width: 960px) { .mcp-grid-2 { grid-template-columns: 1fr; } }
+    .mcp-field { margin-bottom: 12px; }
+    .mcp-field label { display: block; font-weight: 600; font-size: 0.84rem; margin-bottom: 4px; }
+    .mcp-field small { display: block; color: #64748b; font-size: 0.76rem; margin-top: 2px; }
+    .mcp-field input, .mcp-field select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    .mcp-btn { padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+    .mcp-btn-primary { background: #2563eb; color: #fff; }
+    pre.mcp-json { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; max-height: 520px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mcp-wrap">
+    <div class="mcp-card">
+        <div class="mcp-header">
+            <div>
+                <h1>Developer MCP Console (Superuser Only)</h1>
+                <div style="color:#64748b; font-size:0.86rem; margin-top:4px;">
+                    Raw MCP tool schema runner &amp; JSON response inspector. For store business admins, use <a href="{% url 'mcp_admin:copilot' %}">/accounts/admin/mcp-copilot/</a>.
+                </div>
+            </div>
+            <span class="mcp-badge">Developer JSON Inspector &bull; {{ tools_count }} Tools</span>
+        </div>
+    </div>
+
+    <div class="mcp-grid-2">
+        <div class="mcp-card">
+            <h3 style="margin-top:0;">MCP Tool Runner</h3>
+            <div class="mcp-field">
+                <label for="dev-tool-select">Tool Name</label>
+                <select id="dev-tool-select" onchange="renderDevParams()"></select>
+                <small id="dev-tool-desc"></small>
+            </div>
+            <form onsubmit="runDevTool(event)">
+                <div id="dev-tool-params"></div>
+                <button type="submit" class="mcp-btn mcp-btn-primary" style="width:100%;">Execute &amp; Inspect JSON</button>
+            </form>
+        </div>
+
+        <div class="mcp-card">
+            <div class="mcp-header" style="margin-bottom:10px;">
+                <h3 style="margin:0;">Raw JSON Output</h3>
+                <span id="dev-status" style="font-size:0.82rem; color:#64748b;">Ready</span>
+            </div>
+            <pre id="dev-json-output" class="mcp-json">{}</pre>
+        </div>
+    </div>
+</div>
+
+{{ tools|json_script:"mcp-dev-tools" }}
+<script>
+const DEV_TOOLS = JSON.parse(document.getElementById('mcp-dev-tools').textContent || '[]');
+const EXEC_URL = "{% url 'mcp_admin:execute_tool' %}";
+
+function getCookie(name) {
+    const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return m ? m.pop() : '';
+}
+
+function initDevSelect() {
+    const sel = document.getElementById('dev-tool-select');
+    DEV_TOOLS.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.name;
+        opt.textContent = `${t.name} [${t.category}/${t.risk_level}]`;
+        sel.appendChild(opt);
+    });
+    renderDevParams();
+}
+
+function renderDevParams() {
+    const tool = DEV_TOOLS.find(t => t.name === document.getElementById('dev-tool-select').value);
+    if (!tool) return;
+    document.getElementById('dev-tool-desc').textContent = tool.description;
+    const box = document.getElementById('dev-tool-params');
+    box.innerHTML = '';
+    tool.params.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'mcp-field';
+        const lbl = document.createElement('label');
+        lbl.textContent = `${p.name} (${p.param_type})${p.required ? ' *' : ''}`;
+        div.appendChild(lbl);
+
+        let inp;
+        if (p.choices && p.choices.length) {
+            inp = document.createElement('select');
+            p.choices.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c; o.textContent = c;
+                if (p.default === c) o.selected = true;
+                inp.appendChild(o);
+            });
+        } else if (p.param_type === 'bool') {
+            inp = document.createElement('select');
+            ['true', 'false'].forEach(v => {
+                const o = document.createElement('option');
+                o.value = v; o.textContent = v;
+                if (String(p.default).toLowerCase() === v) o.selected = true;
+                inp.appendChild(o);
+            });
+        } else {
+            inp = document.createElement('input');
+            inp.type = p.param_type === 'int' ? 'number' : 'text';
+            if (p.default !== null && p.default !== undefined) inp.value = p.default;
+        }
+        inp.id = `dev_param_${p.name}`;
+        if (p.required) inp.required = true;
+        div.appendChild(inp);
+
+        const sm = document.createElement('small');
+        sm.textContent = p.description;
+        div.appendChild(sm);
+        box.appendChild(div);
+    });
+}
+
+async function runDevTool(e) {
+    e.preventDefault();
+    const name = document.getElementById('dev-tool-select').value;
+    const tool = DEV_TOOLS.find(t => t.name === name);
+    const args = {};
+    tool.params.forEach(p => {
+        const el = document.getElementById(`dev_param_${p.name}`);
+        if (el && el.value !== '') args[p.name] = el.value;
+    });
+    document.getElementById('dev-status').textContent = `Running ${name}...`;
+    const res = await fetch(EXEC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({ tool: name, arguments: args }),
+    });
+    const data = await res.json();
+    document.getElementById('dev-status').textContent = `HTTP ${res.status}`;
+    document.getElementById('dev-json-output').textContent = JSON.stringify(data, null, 2);
+}
+
+initDevSelect();
+</script>
+{% endblock %}

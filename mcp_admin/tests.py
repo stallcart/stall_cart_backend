@@ -187,16 +187,18 @@ class AdminMCPTests(TestCase):
             403,
         )
 
-        # Admin user allowed & renders StallCart custom admin panel (extends base.html, not Django admin)
+        # Admin user allowed & renders StallCart Business Copilot UI (no JSON/dev clutter)
         client.force_login(self.admin)
         resp = client.get(copilot_url)
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode('utf-8')
-        self.assertIn('StallCart Admin AI Copilot', html)
+        self.assertIn('StallCart Business Copilot', html)
         self.assertIn('/accounts/admin/dashboard/', html)
-        self.assertNotIn('django-admin-site', html)
+        self.assertNotIn('Raw JSON Response', html)
+        self.assertNotIn('Copy JSON', html)
+        self.assertNotIn('MCP Tool Runner', html)
 
-        # Staff role user (even without is_staff=True) allowed in StallCart Admin Panel
+        # Staff role user (even without is_staff=True) allowed in Business Copilot, blocked from Dev JSON Console
         staff_user = User.objects.create_user(
             phone='+919999000099',
             email='staff@stallcart.test',
@@ -206,6 +208,13 @@ class AdminMCPTests(TestCase):
         )
         client.force_login(staff_user)
         self.assertEqual(client.get(copilot_url).status_code, 200)
+        self.assertEqual(client.get('/admin/mcp-dev/').status_code, 302)
+
+        # Superuser allowed in Django Admin Dev MCP Console
+        client.force_login(self.admin)
+        dev_resp = client.get('/admin/mcp-dev/')
+        self.assertEqual(dev_resp.status_code, 200)
+        self.assertIn('Developer MCP Console', dev_resp.content.decode('utf-8'))
 
         exec_resp = client.post(
             execute_url,

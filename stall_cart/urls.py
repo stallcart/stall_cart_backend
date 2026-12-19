@@ -23,6 +23,7 @@ from common import views as common_views
 from django.views.static import serve
 from django.views.generic import RedirectView
 from items import views as items_views
+from mcp_admin import views as mcp_admin_views
 
 handler404 = 'common.views.custom_404'
 handler403 = 'common.views.custom_403'
@@ -31,6 +32,7 @@ handler400 = 'common.views.custom_400'
 urlpatterns = [
 
     path('accounts/admin/mcp-copilot/', include('mcp_admin.urls')),
+    path('admin/mcp-dev/', mcp_admin_views.mcp_dev_console_view, name='mcp_dev_console'),
     path('admin/', admin.site.urls),
     path('', include('shop.urls')),           # Main shop
     path('accounts/', include('accounts.urls')), # Auth

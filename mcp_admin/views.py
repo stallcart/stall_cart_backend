@@ -55,7 +55,7 @@ def _serialize_tools() -> list[dict[str, Any]]:
 
 @login_required
 def mcp_copilot_view(request):
-    """Render the Admin MCP Copilot & Tool Runner page inside StallCart's Admin Panel."""
+    """Render the Business Admin AI Copilot inside StallCart's Admin Panel."""
     if not _is_admin_or_staff(request.user):
         messages.error(request, "🔐 Access Denied: Admin or Staff privileges required.")
         return redirect('shop:home')
@@ -65,7 +65,25 @@ def mcp_copilot_view(request):
         request,
         'mcp_admin/copilot.html',
         {
-            'title': 'Admin AI Copilot (MCP)',
+            'title': 'AI Business Copilot',
+            'tools': tools_list,
+            'tools_count': len(tools_list),
+        },
+    )
+
+
+@login_required
+def mcp_dev_console_view(request):
+    """Superuser-only Developer MCP Console inside Django Admin for raw JSON debugging."""
+    if not request.user.is_superuser:
+        return redirect('/admin/login/?next=' + request.path)
+
+    tools_list = _serialize_tools()
+    return render(
+        request,
+        'admin/mcp_admin/dev_console.html',
+        {
+            'title': 'Developer MCP Console',
             'tools': tools_list,
             'tools_count': len(tools_list),
         },
